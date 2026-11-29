@@ -25,6 +25,7 @@ namespace NotepadApp
             btnYeni.Click += btnYeni_Click;
             btnKaydet.Click += btnKaydet_Click;
             btnSil.Click += btnSil_Click;
+            btnDisaAktar.Click += btnDisaAktar_Click;
         }
 
         // Uygulama açılınca notları dosyadan otomatik yükle
@@ -134,6 +135,46 @@ namespace NotepadApp
 
             ListeyiYenile();
             YeniNotModu();
+        }
+
+        // Seçili notu düz metin (.txt) olarak dışa aktarır
+        private void btnDisaAktar_Click(object? sender, EventArgs e)
+        {
+            if (seciliNot == null)
+            {
+                MessageBox.Show("Dışa aktarmak için önce bir not seçin veya kaydedin.", "Uyarı",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            // Dosya adında kullanılamayan karakterleri (\ / : * ? " < > |) "_" ile değiştir
+            string dosyaAdi = seciliNot.ToString();
+            foreach (char c in Path.GetInvalidFileNameChars())
+                dosyaAdi = dosyaAdi.Replace(c, '_');
+
+            using SaveFileDialog dialog = new SaveFileDialog();
+            dialog.Filter = "Metin dosyası (*.txt)|*.txt";
+            dialog.FileName = dosyaAdi + ".txt";
+
+            if (dialog.ShowDialog() != DialogResult.OK)
+                return;
+
+            try
+            {
+                // StreamWriter: dosyaya yazmak için bir "akış" açar; using bitince dosya kapatılır
+                using (StreamWriter yazici = new StreamWriter(dialog.FileName))
+                {
+                    yazici.Write(seciliNot.DuzMetinHali());
+                }
+
+                DurumYaz($"Dışa aktarıldı: {dialog.FileName}");
+                MessageBox.Show($"Not dışa aktarıldı:\n{dialog.FileName}", "Başarılı",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Dosya yazılamadı:\n{ex.Message}", "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         // ---- Yardımcı metotlar ----
